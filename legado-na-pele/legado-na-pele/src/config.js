@@ -1,4 +1,4 @@
-// Dados do estúdio 
+// Dados do estúdio — edite aqui e o site inteiro atualiza.
 export const STUDIO = {
   name: "Legado na Pele",
   tagline: "Deixando meu legado na sua pele.",
@@ -7,7 +7,8 @@ export const STUDIO = {
   instagramUrl: "https://www.instagram.com/vitor_lnp/",
   artistInstagramUrl: "https://www.instagram.com/vitor.silvaft/",
   city: "Serra Talhada - PE",
-  whatsapp: "(87) 9 9610-1003",
+  // Número do estúdio, só dígitos com DDI+DDD. TROCAR pelo número real.
+  whatsapp: "5587999999999",
   mapsQuery: "Serra Talhada, PE",
 };
 

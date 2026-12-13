@@ -1,53 +1,35 @@
-# Legado na Pele — Frontend
+# Legado na Pele — site (Cloudflare Pages)
 
-Site do estúdio de tatuagem **Legado na Pele** (Serra Talhada - PE). React + Vite + React Router.
+React + Vite no front, e a API em `functions/` (Pages Functions) com banco D1 e fotos no R2.
+Tudo roda no mesmo endereço do site, então não há CORS nem URL de API para configurar.
 
-## Rodar
+## Estrutura
+
+- `src/` — o site (React)
+- `functions/api/` — rotas da API (`/api/auth/login`, `/api/portfolio`, `/api/quotes`, `/api/files/...`, `/api/health`)
+- `functions/_lib/` — código de apoio das rotas
+- `migrations/0001_init.sql` — tabelas do banco D1
+
+## Desenvolvimento local
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173
-npm run build    # gera a pasta dist/
+npm run dev     # modo de teste: dados só no navegador, senha do admin: legado123
 ```
 
-## Antes de publicar
+A API real (functions/) só roda no Cloudflare. Teste-a no endereço `.pages.dev` depois do deploy.
 
-1. Em `src/config.js`, troque `whatsapp` pelo número real (só dígitos, com 55 + DDD).
-2. Confira os links de Instagram e a cidade no mesmo arquivo.
-3. Troque a senha do admin de teste (`VITE_ADMIN_PASSWORD` no `.env`) ou conecte o backend.
+## Configuração no painel da Cloudflare (resumo)
 
-## Páginas
+| Onde                              | O quê                                                        |
+| --------------------------------- | ------------------------------------------------------------ |
+| Build                             | Root `site`, comando `npm run build`, saída `dist`           |
+| Settings > Bindings               | D1 com nome `DB`, R2 com nome `BUCKET`                       |
+| Settings > Variables and Secrets  | `ADMIN_PASSWORD` e `JWT_SECRET` (32+ caracteres), com Encrypt |
 
-| Rota            | O que é                                                    |
-| --------------- | ---------------------------------------------------------- |
-| `/`             | Home: hero, especialidades, trabalhos recentes, processo   |
-| `/portfolio`    | Galeria com filtro por estilo e lightbox                   |
-| `/orcamento`    | Formulário de orçamento (nome, WhatsApp, ideia, referências) |
-| `/admin/login`  | Login do tatuador                                          |
-| `/admin`        | Painel: **Orçamentos** (responder via WhatsApp) e **Portfólio** (upload/remoção) |
+Depois de mudar bindings ou secrets, faça um novo deploy. Teste em `/api/health`.
 
-## Modo de teste x backend
+## Antes de divulgar
 
-`src/services/api.js` é a única camada que fala com dados.
-
-- **Sem `VITE_API_URL`** → modo mock: tudo é salvo no `localStorage`. Senha do admin: `legado123`.
-- **Com `VITE_API_URL`** → usa fetch no backend. Contrato esperado (também descrito no topo do arquivo):
-
-```
-POST   /auth/login      { password }            -> { token }
-GET    /portfolio       ?category=              -> [{ id, title, category, imageUrl, createdAt }]
-POST   /portfolio       multipart: image, title, category        (admin)
-DELETE /portfolio/:id                                            (admin)
-POST   /quotes          multipart: name, whatsapp, style, bodyPart, size, description, references[]
-GET    /quotes                                                   (admin)
-PATCH  /quotes/:id      { status: "novo" | "respondido" | "fechado" }   (admin)
-DELETE /quotes/:id                                               (admin)
-```
-
-Rotas de admin recebem `Authorization: Bearer <token>`.
-
-## Notas
-
-- As fotos do portfólio inicial são **placeholders de exemplo** (marcados no painel). Apague-as depois de subir os trabalhos reais.
-- O botão "Responder no WhatsApp" abre `wa.me/<número do cliente>` com uma mensagem pronta e marca o pedido como "respondido".
-- O formulário tem campo honeypot anti-robô; no backend, adicione também rate limit e validação.
+- Troque o número de WhatsApp em `src/config.js`.
+- Não crie o arquivo `404.html` na raiz do site: ele desliga o redirecionamento automático das páginas internas.

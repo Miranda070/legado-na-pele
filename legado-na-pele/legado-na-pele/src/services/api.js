@@ -1,12 +1,14 @@
 /**
  * Camada de dados do site.
  *
- * Hoje funciona em MODO MOCK (tudo salvo no localStorage do navegador), para
- * você poder testar o site e o painel admin sem backend.
+ * Dois modos:
  *
- * Quando o backend existir, basta definir VITE_API_URL no arquivo .env
- * (ex.: VITE_API_URL=http://localhost:3333/api). Nenhuma página precisa mudar:
- * só esta camada troca de localStorage para fetch.
+ * - SITE PUBLICADO (npm run build, Cloudflare Pages): fala com a API em "/api"
+ *   (a pasta functions/, no mesmo endereço do site). Não precisa configurar nada.
+ *
+ * - DESENVOLVIMENTO LOCAL (npm run dev): MODO MOCK, tudo salvo no localStorage
+ *   do navegador, para testar o visual e o painel sem backend.
+ *   Para forçar outra API no dev, crie .env com VITE_API_URL=https://seu-site.pages.dev/api
  *
  * Contrato esperado do backend:
  *   POST   /auth/login            { password }                  -> { token }
@@ -23,7 +25,8 @@
  *          references: [url], status: "novo"|"respondido"|"fechado", createdAt }
  */
 
-const API_URL = import.meta.env.VITE_API_URL;
+// Em produção o padrão é "/api": esquecer a variável nunca joga o site no modo de teste.
+const API_URL = import.meta.env.VITE_API_URL ?? (import.meta.env.PROD ? "/api" : "");
 export const USE_MOCK = !API_URL;
 
 const LS = {
@@ -68,6 +71,35 @@ async function fileToDataUrl(file, maxSize = 1100, quality = 0.82) {
   canvas.height = Math.round(bitmap.height * scale);
   canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   return canvas.toDataURL("image/jpeg", quality);
+}
+
+/**
+ * Modo real: reduz a foto no navegador e a reenvia como JPEG.
+ * Isso diminui o upload e remove os metadados da foto (inclusive a localização GPS).
+ */
+async function prepareImage(file, maxSize = 1600, quality = 0.85) {
+  let bitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    throw new Error("Não foi possível ler uma das imagens. Tente outro arquivo (JPG ou PNG).");
+  }
+  const scale = Math.min(1, maxSize / Math.max(bitmap.width, bitmap.height));
+  const width = Math.round(bitmap.width * scale);
+  const height = Math.round(bitmap.height * scale);
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#ffffff"; // PNG com transparência não vira preto no JPEG
+  ctx.fillRect(0, 0, width, height);
+  ctx.drawImage(bitmap, 0, 0, width, height);
+  bitmap.close?.();
+
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+  if (!blob) throw new Error("Não foi possível processar uma das imagens.");
+  return new File([blob], "foto.jpg", { type: "image/jpeg" });
 }
 
 /** Imagem de exemplo (SVG) para o portfólio não aparecer vazio antes do upload real. */
@@ -130,7 +162,7 @@ async function http(path, { method = "GET", body, auth = false, isForm = false }
     body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
   });
 
-  if (res.status === 401) {
+  if (res.status === 401 && auth) {
     localStorage.removeItem(LS.token);
     throw new Error("Sessão expirada. Entre novamente.");
   }
@@ -199,7 +231,7 @@ export const portfolio = {
       return item;
     }
     const form = new FormData();
-    form.append("image", file);
+    form.append("image", await prepareImage(file, 1600));
     form.append("title", title || "");
     form.append("category", category);
     return http("/portfolio", { method: "POST", body: form, isForm: true, auth: true });
@@ -243,7 +275,7 @@ export const quotes = {
     Object.entries({ name, whatsapp, style, bodyPart, size, description }).forEach(([k, v]) =>
       form.append(k, v)
     );
-    files.forEach((f) => form.append("references", f));
+    for (const f of files) form.append("references", await prepareImage(f, 1400));
     return http("/quotes", { method: "POST", body: form, isForm: true });
   },
 
