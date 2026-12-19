@@ -118,4 +118,4 @@ A API real (`functions/`) roda no ambiente da Cloudflare. Para testá-la, faça 
 
 ## Sobre
 
-Projeto desenvolvido por **[Isabela Miranda]** para o estúdio Legado na Pele. O nome e a logo pertencem ao estúdio e são usados com autorização. O código está aqui para fins de portfólio; para outros usos, entre em contato.
+Projeto desenvolvido por **Isabela Miranda** para o estúdio Legado na Pele. O nome e a logo pertencem ao estúdio e são usados com autorização. O código está aqui para fins de portfólio.
