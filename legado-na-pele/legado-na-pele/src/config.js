@@ -8,7 +8,7 @@ export const STUDIO = {
   artistInstagramUrl: "https://www.instagram.com/vitor.silvaft/",
   city: "Serra Talhada - PE",
   // Número do estúdio, só dígitos com DDI+DDD. TROCAR pelo número real.
-  whatsapp: "5587999999999",
+  whatsapp: "5587996101003",
   mapsQuery: "Serra Talhada, PE",
 };
 
