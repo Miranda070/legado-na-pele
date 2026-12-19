@@ -1,3 +1,11 @@
+/**
+ * Validação e gravação de imagens no R2.
+ *
+ * O navegador já redimensiona e converte a foto para JPEG antes de enviar (veja `prepareImage`
+ * em src/services/api.js), porque bibliotecas como `sharp` não rodam em Workers. Mesmo assim, a
+ * API não confia no cliente: qualquer requisição pode ser forjada, então o servidor confere
+ * tamanho e tipo real do arquivo.
+ */
 import { HttpError } from "./http";
 import type { Env } from "./types";
 
@@ -23,7 +31,11 @@ function detect(b: Uint8Array): Detected | null {
 
 export const isFile = (v: unknown): v is File => typeof v === "object" && v !== null && v instanceof File;
 
-/** Valida e grava a imagem no R2. Retorna a chave (ex.: "portfolio/uuid.jpg"). */
+/**
+ * Valida e grava a imagem no R2. Retorna a chave (ex.: "portfolio/uuid.jpg").
+ * O nome do arquivo enviado é descartado: a chave é um UUID novo mais a extensão detectada,
+ * o que evita sobrescrever arquivos, adivinhar endereços e usar nomes maliciosos.
+ */
 export async function saveImage(env: Env, file: File, folder: "portfolio" | "references"): Promise<string> {
   if (file.size === 0) throw new HttpError(400, "Imagem vazia.");
   if (file.size > MAX_FILE_BYTES) throw new HttpError(400, "Cada imagem pode ter até 8 MB.");
@@ -37,6 +49,7 @@ export async function saveImage(env: Env, file: File, folder: "portfolio" | "ref
   return key;
 }
 
+/** Apaga imagens do R2. Falha em silêncio (só registra): sobra de arquivo não deve derrubar a requisição. */
 export async function deleteImages(env: Env, keys: string[]): Promise<void> {
   if (keys.length === 0) return;
   try {

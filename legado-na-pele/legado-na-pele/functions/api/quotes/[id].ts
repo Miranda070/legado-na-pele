@@ -3,6 +3,7 @@ import { HttpError, json, noContent, readJson } from "../../_lib/http";
 import { deleteImages } from "../../_lib/images";
 import { QUOTE_STATUS, UUID_RE, type Env } from "../../_lib/types";
 
+/** O id vem da URL: só aceita UUID, antes de chegar perto do banco. */
 function idFrom(params: Record<string, string | string[]>): string {
   const id = String(params.id ?? "");
   if (!UUID_RE.test(id)) throw new HttpError(400, "Identificador inválido.");

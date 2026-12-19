@@ -1,35 +1,27 @@
-# Legado na Pele — site (Cloudflare Pages)
+# Legado na Pele — código do site
 
-React + Vite no front, e a API em `functions/` (Pages Functions) com banco D1 e fotos no R2.
-Tudo roda no mesmo endereço do site, então não há CORS nem URL de API para configurar.
+Esta pasta contém o site (React + Vite) e a API (Cloudflare Pages Functions).
+A apresentação completa do projeto, as decisões técnicas e o passo a passo de deploy estão no [README da raiz do repositório](../../README.md).
 
 ## Estrutura
 
 - `src/` — o site (React)
 - `functions/api/` — rotas da API (`/api/auth/login`, `/api/portfolio`, `/api/quotes`, `/api/files/...`, `/api/health`)
-- `functions/_lib/` — código de apoio das rotas
+- `functions/_lib/` — código de apoio das rotas (autenticação, limite de tentativas, imagens)
 - `migrations/0001_init.sql` — tabelas do banco D1
 
-## Desenvolvimento local
+## Rodar localmente
 
 ```bash
 npm install
 npm run dev     # modo de teste: dados só no navegador, senha do admin: legado123
 ```
 
-A API real (functions/) só roda no Cloudflare. Teste-a no endereço `.pages.dev` depois do deploy.
+A API real (`functions/`) só roda na Cloudflare. Teste-a no endereço `.pages.dev` depois do deploy.
 
-## Configuração no painel da Cloudflare (resumo)
+## Lembretes de configuração
 
-| Onde                              | O quê                                                        |
-| --------------------------------- | ------------------------------------------------------------ |
-| Build                             | Root `site`, comando `npm run build`, saída `dist`           |
-| Settings > Bindings               | D1 com nome `DB`, R2 com nome `BUCKET`                       |
-| Settings > Variables and Secrets  | `ADMIN_PASSWORD` e `JWT_SECRET` (32+ caracteres), com Encrypt |
-
-Depois de mudar bindings ou secrets, faça um novo deploy. Teste em `/api/health`.
-
-## Antes de divulgar
-
-- Troque o número de WhatsApp em `src/config.js`.
-- Não crie o arquivo `404.html` na raiz do site: ele desliga o redirecionamento automático das páginas internas.
+- Root directory do projeto no Cloudflare Pages: `legado-na-pele/legado-na-pele`.
+- Bindings: D1 com o nome `DB` e R2 com o nome `BUCKET`. Secrets: `ADMIN_PASSWORD` e `JWT_SECRET` (32+ caracteres).
+- Depois de mudar bindings ou secrets, faça um novo deploy e confira `/api/health`.
+- Não crie um arquivo `404.html` na raiz do site: ele desliga o redirecionamento automático das páginas internas.

@@ -1,8 +1,14 @@
 import type { Env } from "../../_lib/types";
 
+// Só aceita o formato exato que a API gera (pasta/uuid.extensão). Bloqueia qualquer tentativa de
+// pedir outro caminho do bucket.
 const KEY_RE = /^(portfolio|references)\/[0-9a-f-]{36}\.(jpg|png|webp)$/i;
 
-/** Entrega as fotos guardadas no R2. */
+/**
+ * Entrega as fotos guardadas no R2.
+ * O bucket não é público: todo acesso passa por aqui, o que permite definir cache e privacidade
+ * diferentes para cada tipo de foto.
+ */
 export const onRequestGet: PagesFunction<Env> = async ({ env, params }) => {
   const raw = params.path;
   const key = Array.isArray(raw) ? raw.join("/") : String(raw ?? "");

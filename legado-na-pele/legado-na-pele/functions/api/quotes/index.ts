@@ -18,7 +18,12 @@ interface QuoteRow {
   created_at: string;
 }
 
-/** Público: recebe um pedido de orçamento (multipart, com até 3 fotos de referência). */
+/**
+ * Público: recebe um pedido de orçamento (multipart, com até 3 fotos de referência).
+ *
+ * Ordem das etapas, de propósito: limite por IP, validação de todos os campos, e só então
+ * gravação. Assim nada é salvo se algum dado estiver inválido.
+ */
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   await rateLimit(
     env.DB,
@@ -47,6 +52,8 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const files = form.getAll("references").filter(isFile);
   if (files.length > MAX_REFERENCES) throw new HttpError(400, `Envie no máximo ${MAX_REFERENCES} referências.`);
 
+  // As fotos vão para o R2 antes do banco. Se algo falhar depois, o catch apaga as que já subiram,
+  // para não deixar arquivos órfãos no bucket.
   const keys: string[] = [];
   try {
     for (const file of files) keys.push(await saveImage(env, file, "references"));
@@ -61,7 +68,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       env.DB.prepare("INSERT INTO quote_references (quote_id, image_key) VALUES (?1, ?2)").bind(id, key)
     );
 
-    // batch() roda tudo ou nada
+    // batch() roda tudo ou nada: não existe pedido sem as referências, nem referência sem pedido
     await env.DB.batch([insertQuote, ...insertRefs]);
 
     return json({ id }, 201);

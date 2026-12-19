@@ -13,7 +13,10 @@ const STATUS = {
 const fmtDate = (iso) =>
   new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
 
-/** Garante DDI 55 para o link do WhatsApp. */
+/**
+ * Garante o DDI 55 (Brasil) para o link do WhatsApp.
+ * O cliente digita só DDD + número; o wa.me exige o número completo, com código do país.
+ */
 const toWaNumber = (raw) => {
   const d = String(raw).replace(/\D/g, "");
   return d.startsWith("55") && d.length >= 12 ? d : `55${d}`;
@@ -23,6 +26,7 @@ const toWaNumber = (raw) => {
 /* Orçamentos                                                          */
 /* ------------------------------------------------------------------ */
 
+/** Aba de pedidos de orçamento: lista, filtra por status, responde no WhatsApp e exclui. */
 function QuotesTab({ onCountChange }) {
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -61,6 +65,8 @@ function QuotesTab({ onCountChange }) {
     load();
   };
 
+  // Abre o WhatsApp do cliente com uma mensagem já escrita (link wa.me) e, se o pedido ainda é
+  // "novo", marca como "respondido". Não há envio automático: quem responde é o tatuador.
   const reply = (q) => {
     const first = q.name.split(" ")[0];
     const msg =
@@ -283,6 +289,11 @@ function PortfolioTab() {
 /* Página                                                              */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Painel do tatuador: abas de Orçamentos e Portfólio.
+ * A proteção real fica na API (cada rota de admin exige o token). Este redirecionamento só
+ * evita mostrar uma tela vazia para quem não entrou.
+ */
 export default function Admin() {
   const navigate = useNavigate();
   const [tab, setTab] = useState("quotes");
