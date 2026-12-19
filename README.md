@@ -57,6 +57,7 @@ Site e API ficam **no mesmo endereço**, então não há CORS nem URL de API par
 - **Gravação consistente.** O pedido e suas fotos de referência entram no banco numa operação "tudo ou nada" (`batch`). Se algo falha, as imagens já enviadas ao R2 são apagadas, sem deixar arquivos órfãos.
 - **Fotos de clientes são privadas.** As referências enviadas no orçamento são servidas com cache privado e `noindex`. Só as fotos do portfólio têm cache público longo.
 - **Modo de teste local.** Em `npm run dev`, a camada de dados (`src/services/api.js`) usa o `localStorage` do navegador. Dá para ver o site e o painel funcionando sem backend nem conta na Cloudflare.
+- **Primeira versão em Node.js, Express e MySQL.** O backend começou assim (com bcrypt, `sharp` e `zod`), mas exigia um servidor pago para rodar. Migrei para Cloudflare Pages Functions, D1 e R2 para manter o custo em zero, o que levou às mudanças acima: autenticação com WebCrypto e imagens reduzidas no navegador.
 
 ## Estrutura do projeto
 
